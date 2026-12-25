@@ -1,0 +1,9 @@
+# local data: never commit
+db/
+history.db*
+notes_path.txt
+skip.txt
+*.log
+
+.venv/
+__pycache__/
