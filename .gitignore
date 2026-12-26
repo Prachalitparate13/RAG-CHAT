@@ -3,6 +3,7 @@ db/
 history.db*
 notes_path.txt
 skip.txt
+.streamlit/secrets.toml
 *.log
 
 .venv/
