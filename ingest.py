@@ -83,6 +83,10 @@ def files(name, data, depth=0):
                 print(f"FAILED {name}/{info.filename}: {e}")
 
 
+def file_hash(data):
+    return hashlib.sha256(data).hexdigest()[:24]
+
+
 def chunks(text, size=1200, overlap=200):
     text = text.strip()
     out, start = [], 0
@@ -110,6 +114,23 @@ def walk(root):
         yield "/".join(parts), path
 
 
+def index_file(col, name, data):
+    """Chunk, embed and store one file. Returns its number of chunks; 0 means no readable text."""
+    digest = file_hash(data)
+    found = [(label, c) for label, text in pages(name, data) for c in chunks(text)]
+    # the last chunk is written last, so its presence means the file is complete
+    if not found or col.get(ids=[f"{digest}-{len(found) - 1}"])["ids"]:
+        return len(found)
+    for i in range(0, len(found), 32):
+        batch = found[i:i + 32]
+        docs = [f"{name}\n{c}" for _, c in batch]
+        col.upsert(ids=[f"{digest}-{i + j}" for j in range(len(batch))],
+                   documents=docs,
+                   embeddings=embed(docs, "search_document"),
+                   metadatas=[{"file": name, "page": label, "hash": digest} for label, _ in batch])
+    return len(found)
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else SAVED_DIR.read_text(encoding="utf-8") if SAVED_DIR.exists() else ""
     if not folder or not Path(folder).is_dir():
@@ -129,30 +150,18 @@ def main():
             failed.append(f"{rel}: {e}")
             continue
         for name, data in members:
-            digest = hashlib.sha256(data).hexdigest()[:24]
+            digest = file_hash(data)
             if digest in seen:
                 continue  # duplicate copy
             seen.add(digest)
             try:
-                found = [(label, c) for label, text in pages(name, data) for c in chunks(text)]
+                count = index_file(col, name, data)
             except Exception as e:
                 failed.append(f"{name}: {e}")
                 seen.discard(digest)
                 continue
-            if not found:
-                if PurePosixPath(name).suffix.lower() in {".pdf", ".pptx", ".docx"}:
-                    empty.append(name)
-                continue
-            # the last chunk is written last, so its presence means the file is complete
-            if col.get(ids=[f"{digest}-{len(found) - 1}"])["ids"]:
-                continue
-            for i in range(0, len(found), 32):
-                batch = found[i:i + 32]
-                docs = [f"{name}\n{c}" for _, c in batch]
-                col.upsert(ids=[f"{digest}-{i + j}" for j in range(len(batch))],
-                           documents=docs,
-                           embeddings=embed(docs, "search_document"),
-                           metadatas=[{"file": name, "page": label, "hash": digest} for label, _ in batch])
+            if not count and PurePosixPath(name).suffix.lower() in {".pdf", ".pptx", ".docx"}:
+                empty.append(name)
 
     # drop chunks of files that were deleted or changed; skipped on failures so nothing good is lost
     if not failed:

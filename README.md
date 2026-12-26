@@ -17,6 +17,8 @@ flowchart LR
         A[Your folder] --> B[ingest.py<br/>read text, skip duplicates]
         B --> C[Split into chunks]
         C --> D[nomic-embed-text<br/>text to vectors]
+        U[Admin page<br/>upload files] --> C
+        U -->|keeps a copy in uploads/| A
     end
     D --> E[(ChromaDB)]
     subgraph Chatting
@@ -86,6 +88,14 @@ Windows: `start.bat`
 macOS / Linux: `.venv/bin/streamlit run app.py`
 
 It opens at http://localhost:8501. Pick the model in the sidebar; every chat model you have pulled is listed. To change the default, edit `CHAT_MODEL` in `common.py`.
+
+## Add files from the browser
+
+1. Create `.streamlit/secrets.toml` with one line: `admin_password = "choose-one"`
+2. Restart the chat and open **Admin** in the sidebar
+3. Enter the password, pick files, and click **Add to database**
+
+The files are searchable straight away. They are kept in an `uploads` folder inside your indexed folder, so later runs of `ingest.py` keep them. Uploading the same name again replaces the earlier upload. To remove one, delete it from `uploads` and run `index.bat`.
 
 ## Your data
 
