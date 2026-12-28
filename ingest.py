@@ -14,6 +14,7 @@ import pptx
 import pymupdf
 from bs4 import BeautifulSoup
 
+import history
 from common import collection, embed
 
 TEXT = {".txt", ".md", ".java", ".py", ".js", ".ts", ".sql", ".xml", ".wsdl", ".xsd", ".json",
@@ -169,6 +170,7 @@ def main():
                  if m["hash"] not in seen]
         for i in range(0, len(stale), 5000):
             col.delete(ids=stale[i:i + 5000])
+    history.forget()
     print(f"\nDone. {col.count()} chunks in the database.")
     print(f"No readable text ({len(empty)}):", *empty, sep="\n  ")
     print(f"Failed ({len(failed)}):", *failed, sep="\n  ")

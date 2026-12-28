@@ -2,10 +2,12 @@
 
 A fun project: chat with your own files, fully on your own computer. No API key and no cloud.
 
-Point it at a folder and ask questions. Each answer has two parts:
+Point it at a folder and ask questions. Each answer has the same layout:
 
-- **From your notes**: taken from your files, with the sources listed
-- **Extra**: more detail and an example from the model's general knowledge
+- **Definition** and **Problem it solves**: taken from your files, with the sources listed
+- **Java code**: a short example written by the model, not taken from your files
+
+If your files don't cover a question, it says so and stops, with no answer from general knowledge.
 
 It reads PDF, EPUB, Word, PowerPoint, Excel, HTML, text, Markdown and code files, including inside zips. Scanned PDFs and images are not read (no OCR).
 
@@ -23,6 +25,7 @@ flowchart LR
     D --> E[(ChromaDB)]
     subgraph Chatting
         F[Browser] -->|question| G[app.py<br/>Streamlit]
+        G <-->|same question before?| K[(SQLite<br/>saved answers)]
         G --> H[nomic-embed-text<br/>question to vector]
         G --> I[Chat model<br/>via Ollama]
         I -->|answer + sources| F
@@ -96,6 +99,12 @@ It opens at http://localhost:8501. Pick the model in the sidebar; every chat mod
 3. Enter the password, pick files, and click **Add to database**
 
 The files are searchable straight away. They are kept in an `uploads` folder inside your indexed folder, so later runs of `ingest.py` keep them. Uploading the same name again replaces the earlier upload. To remove one, delete it from `uploads` and run `index.bat`.
+
+## Reused answers
+
+Asking the same thing again, even in slightly different words, reuses the earlier answer and shows which question it came from. Similar questions are found by their vectors, then the chat model confirms they mean the same. Follow-up questions always get a new answer.
+
+Saved answers are cleared whenever you upload files or run `ingest.py`. If a saved answer is bad, run `index.bat` to clear them.
 
 ## Your data
 

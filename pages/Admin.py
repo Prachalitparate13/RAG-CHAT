@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
+import history
 from common import collection
 from ingest import SAVED_DIR, file_hash, files, index_file
 
@@ -23,6 +24,7 @@ def add(col, root, filename, data):
     # shortcut: files removed from a re-uploaded zip stay searchable until ingest.py next runs
     for n, d in members:
         col.delete(where={"$and": [{"file": n}, {"hash": {"$ne": file_hash(d)}}]})
+    history.forget()
     return count
 
 
